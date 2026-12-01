@@ -1,6 +1,6 @@
 pipeline {
     agent any
-    option {
+    options {
         SkipDefaultCheckout(true)
     }
    
