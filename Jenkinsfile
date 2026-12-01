@@ -1,37 +1,55 @@
 pipeline {
     agent any
+    option {
+        SkipDefaultCheckout(true)
+    }
    
     stages {
         stage('checkout') {
             steps {
-                echo 'Source code checkout stage'
+                checkout scm
+                echo 'GitHub source code downloaded!'
             }
         }   
         stage('validate project') {
             steps {
-                sh 'test -f READMEmd'
+                sh 'test -f README.md'
                 sh 'test -f website/index.html'
-                echo 'Project files verified'
-            }
-        }
-        stage('check Dockerfile') {
-            steps {
                 sh 'test -f Dockerfile'
-                echo 'Dockerfile exists!'
+                sh 'test -f docker-compose.yml'
+                echo 'Project validation successful!'
             }
         }
-        stage('Build stage') {
+        stage('Validate Docker Compose') {
             steps {
-                echo 'All validation stages completed successfully'
+                sh 'docker compose config -q'
+                echo 'Compose configuration is valid!'
+            }
+        }
+
+        stage('Build and Deploy') {
+            steps {
+                sh 'docker compose up -d --build'
+                echo 'Application deployment completed!'
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                sh 'docker compose ps'
+                sh 'curl -fsS http://localhost:8086 > /dev/null'
+                echo 'Website is responding successfully!'
             }
         }
     }
+
     post {
         success {
-            echo 'PIPELINE SUCCESS'
+            echo 'CI/CD PIPELINE SUCCESS!'
         }
+
         failure {
-            echo 'PIPELINE FAILED'
+            echo 'CI/CD PIPELINE FAILED!'
         }
     }
 }
