@@ -18,7 +18,7 @@ pipeline {
         stage('Validate Project') {
             steps {
                 sh 'test -f README.md'
-                sh 'test -f website/index.html'
+                sh 'test -f websites/index.html'
                 sh 'test -f Dockerfile'
                 sh 'test -f docker-compose.yml'
 
@@ -45,7 +45,7 @@ pipeline {
         stage('Verify Deployment') {
             steps {
                 sh 'docker compose ps'
-                sh 'curl -fsS http://localhost:8085 > /dev/null'
+                sh 'curl -fsS http://localhost:8086 > /dev/null'
 
                 echo 'Website is responding successfully!'
             }
