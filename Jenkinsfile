@@ -2,63 +2,76 @@
 pipeline {
     agent any
 
-    options {
-        skipDefaultCheckout(true)
-    }
-
     stages {
 
-        stage('Checkout') {
+        stage('Connect to AWS EC2') {
             steps {
-                checkout scm
-                echo 'GitHub source code downloaded successfully!'
+                echo 'Connecting to AWS EC2...'
+
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-ssh-key',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        ssh -i "$SSH_KEY" \
+                        -o StrictHostKeyChecking=accept-new \
+                        -o ConnectTimeout=15 \
+                        "$SSH_USER@3.25.136.51" \
+                        "hostname"
+                    '''
+                }
             }
         }
 
-        stage('Validate Project') {
+        stage('Check Remote Docker') {
             steps {
-                sh 'test -f README.md'
-                sh 'test -f websites/index.html'
-                sh 'test -f Dockerfile'
-                sh 'test -f docker-compose.yml'
-
-                echo 'Project validation successful!'
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-ssh-key',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        ssh -i "$SSH_KEY" \
+                        -o StrictHostKeyChecking=accept-new \
+                        "$SSH_USER@3.25.136.51" \
+                        "sudo docker --version && sudo docker ps"
+                    '''
+                }
             }
         }
 
-        stage('Validate Docker Compose') {
+        stage('Run Remote Docker Test') {
             steps {
-                sh 'docker compose config -q'
-
-                echo 'Docker Compose configuration is valid!'
-            }
-        }
-
-        stage('Build and Deploy') {
-            steps {
-                sh 'docker compose up -d --build'
-
-                echo 'Application deployment completed!'
-            }
-        }
-
-        stage('Verify Deployment') {
-            steps {
-                sh 'docker compose ps'
-                sh 'curl -fsS http://localhost:8086 > /dev/null'
-
-                echo 'Website is responding successfully!'
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-ssh-key',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        ssh -i "$SSH_KEY" \
+                        -o StrictHostKeyChecking=accept-new \
+                        "$SSH_USER@3.25.136.51" \
+                        "sudo docker run --rm hello-world"
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'CI/CD PIPELINE SUCCESS!'
+            echo 'JENKINS SUCCESSFULLY CONNECTED TO AWS EC2!'
         }
 
         failure {
-            echo 'CI/CD PIPELINE FAILED!'
+            echo 'EC2 CONNECTION OR REMOTE DOCKER TEST FAILED!'
         }
     }
 }
