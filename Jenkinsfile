@@ -34,7 +34,7 @@ pipeline {
                         ssh -i "$SSH_KEY" \
                         -o StrictHostKeyChecking=accept-new \
                         -o ConnectTimeout=15 \
-                        "$SSH_USER@3.25.136.51" <<'REMOTE'
+                        "$SSH_USER@13.239.83.188" <<'REMOTE'
 
                         set -e
 
